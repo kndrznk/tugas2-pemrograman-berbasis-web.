@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tracking Delivery Order — Universitas Terbuka</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Vue 3 -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+
+  <!-- Dummy Data -->
+  <script src="/js/dataBahanAjar.js"></script>
+
+  <!-- Tracking JS -->
+  <script defer src="/js/tracking.js"></script>
+</head>
+
+<body class="bg-gray-50 text-gray-800">
+
+<div id="app" class="min-h-screen p-6 max-w-5xl mx-auto">
+
+  <!-- HEADER -->
+  <header class="mb-6">
+    <h1 class="text-2xl font-semibold">Tracking Delivery Order — Universitas Terbuka</h1>
+    <p class="text-sm text-gray-600">Aplikasi sederhana berbasis Vue.js — Tugas Praktik 2</p>
+  </header>
+
+  <!-- FORM CARD -->
+  <section class="bg-white p-4 rounded shadow-sm mb-6">
+
+    <h2 class="text-lg font-semibold mb-3">Tambah Delivery Order Baru</h2>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+      <!-- Nomor DO -->
+      <div>
+        <label class="text-sm font-medium text-gray-700">Nomor DO (Auto)</label>
+        <input v-model="form.noDo" disabled class="w-full border rounded px-3 py-2 bg-gray-100">
+      </div>
+
+      <!-- NIM -->
+      <div>
+        <label class="text-sm font-medium">NIM</label>
+        <input v-model="form.nim" class="w-full border rounded px-3 py-2" placeholder="Masukkan NIM">
+      </div>
+
+      <!-- Nama -->
+      <div>
+        <label class="text-sm font-medium">Nama</label>
+        <input v-model="form.nama" class="w-full border rounded px-3 py-2" placeholder="Nama mahasiswa">
+      </div>
+
+      <!-- Ekspedisi -->
+      <div>
+        <label class="text-sm font-medium">Ekspedisi</label>
+        <select v-model="form.ekspedisi" class="w-full border rounded px-3 py-2">
+          <option value="">— Pilih Ekspedisi —</option>
+          <option v-for="e in ekspedisiList" :value="e.kode">
+            {{ e.nama }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Paket -->
+      <div>
+        <label class="text-sm font-medium">Paket Bahan Ajar</label>
+        <select v-model="form.paketKode" @change="selectPaket" class="w-full border rounded px-3 py-2">
+          <option value="">— Pilih Paket —</option>
+          <option v-for="p in paketList" :value="p.kode">
+            {{ p.kode }} — {{ p.nama }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Tanggal Kirim -->
+      <div>
+        <label class="text-sm font-medium">Tanggal Kirim</label>
+        <input type="date" v-model="form.tanggalKirim"
+               class="w-full border rounded px-3 py-2">
+      </div>
+
+      <!-- Total -->
+      <div>
+        <label class="text-sm font-medium">Total Harga</label>
+        <input v-model="form.totalHarga" disabled
+               class="w-full border rounded px-3 py-2 bg-gray-100">
+      </div>
+
+    </div>
+
+    <!-- Detail Paket -->
+    <div v-if="selectedPaket" class="mt-4 bg-gray-50 p-4 border rounded">
+      <h3 class="font-semibold mb-2">Detail Paket:</h3>
+      <ul class="list-disc list-inside text-sm">
+        <li v-for="isi in selectedPaket.isi">{{ isi }}</li>
+      </ul>
+    </div>
+
+    <!-- Button -->
+    <button @click="addDO"
+            class="mt-4 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+      Simpan DO
+    </button>
+  </section>
+
+
+  <!-- TABLE -->
+  <section class="bg-white p-4 rounded shadow-sm">
+    <h2 class="text-lg font-semibold mb-3">Daftar Delivery Order</h2>
+
+    <div class="overflow-auto">
+      <table class="min-w-full divide-y">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="px-4 py-2 text-left text-sm font-medium">Nomor DO</th>
+            <th class="px-4 py-2 text-left text-sm font-medium">NIM</th>
+            <th class="px-4 py-2 text-left text-sm font-medium">Nama</th>
+            <th class="px-4 py-2 text-left text-sm font-medium">Ekspedisi</th>
+            <th class="px-4 py-2 text-left text-sm font-medium">Paket</th>
+            <th class="px-4 py-2 text-left text-sm font-medium">Tanggal Kirim</th>
+            <th class="px-4 py-2 text-left text-sm font-medium">Total Harga</th>
+          </tr>
+        </thead>
+
+        <tbody class="divide-y">
+          <tr v-for="(d, idx) in doList" :key="idx" class="hover:bg-gray-50">
+            <td class="px-4 py-3 text-sm">{{ d.noDo }}</td>
+            <td class="px-4 py-3 text-sm">{{ d.nim }}</td>
+            <td class="px-4 py-3 text-sm">{{ d.nama }}</td>
+            <td class="px-4 py-3 text-sm">{{ d.ekspedisi }}</td>
+            <td class="px-4 py-3 text-sm">{{ d.paket }}</td>
+            <td class="px-4 py-3 text-sm">{{ d.tanggalKirim }}</td>
+            <td class="px-4 py-3 text-sm">Rp {{ d.totalHarga.toLocaleString() }}</td>
+          </tr>
+
+          <tr v-if="doList.length === 0">
+            <td colspan="7" class="px-4 py-6 text-center text-gray-500">
+              Belum ada data DO
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div> <!-- END APP -->
+
+</body>
+</html>

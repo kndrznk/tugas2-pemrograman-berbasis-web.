@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Stok Bahan Ajar - UT (Tugas Praktik 2)</title>
+
+  <!-- Tailwind (Play CDN) - cepat untuk prototipe tanpa build -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Heroicons (opsional, ikon) -->
+  <script src="https://unpkg.com/heroicons@2.0.13/dist/heroicons.min.js"></script>
+
+  <!-- Vue 3 (CDN) -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+
+  <style>
+    /* Styling kecil tambahan */
+    .status-safe { color: #16a34a; }   /* hijau */
+    .status-low  { color: #f97316; }   /* oranye */
+    .status-out  { color: #ef4444; }   /* merah */
+    /* catatan HTML di cell agar tampil rapi */
+    .note-cell { max-width: 28rem; white-space: normal; word-break: break-word; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+  <div id="app" class="min-h-screen p-6">
+    <!-- Header -->
+    <header class="mb-6 flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-semibold">Stok Bahan Ajar — Universitas Terbuka</h1>
+        <p class="text-sm text-gray-600">Aplikasi sederhana berbasis Vue.js — Tugas Praktik 2</p>
+      </div>
+
+      <div class="flex items-center space-x-4">
+        <div class="text-sm text-gray-600">
+          <!-- Ucapan salam—akan di-bind oleh Vue -->
+          <div>{{ greeting }}</div>
+        </div>
+        <button @click="openAddModal" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+          + Tambah Bahan Ajar
+        </button>
+      </div>
+    </header>
+
+    <!-- Controls: Filter / Sort / Reset -->
+    <section class="mb-4 bg-white p-4 rounded shadow-sm">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Filter UT-Daerah -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Filter — UT Daerah</label>
+          <select v-model="filters.upbjj" @change="onUpbjjChange"
+                  class="w-full border rounded px-3 py-2">
+            <option value="">— Semua UT-daerah —</option>
+            <option v-for="u in upbjjList" :key="u" :value="u">{{ u }}</option>
+          </select>
+        </div>
+
+        <!-- Dependent: Kategori (muncul saat upbjj dipilih) -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Filter — Kategori Mata Kuliah</label>
+          <select v-model="filters.kategori" :disabled="!kategoriOptions.length"
+                  class="w-full border rounded px-3 py-2">
+            <option value="">— Semua Kategori —</option>
+            <option v-for="k in kategoriOptions" :key="k" :value="k">{{ k }}</option>
+          </select>
+        </div>
+
+        <!-- Filter stok special: below safety / zero -->
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Filter — Status Stok</label>
+          <div class="flex gap-2">
+            <label class="inline-flex items-center">
+              <input type="radio" value="" v-model="filters.stokSpecial" class="form-radio" />
+              <span class="ml-2 text-sm">Semua</span>
+            </label>
+            <label class="inline-flex items-center">
+              <input type="radio" value="belowSafety" v-model="filters.stokSpecial" class="form-radio" />
+              <span class="ml-2 text-sm">Stok &lt; Safety</span>
+            </label>
+            <label class="inline-flex items-center">
+              <input type="radio" value="zero" v-model="filters.stokSpecial" class="form-radio" />
+              <span class="ml-2 text-sm">Stok = 0</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sort + Reset -->
+      <div class="mt-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <label class="text-sm font-medium text-gray-700">Sort:</label>
+<select v-model="sortBy" @change="applyFilters" class="border rounded px-3 py-2">
+            <option value="judul">Judul (A → Z)</option>
+            <option value="qtyAsc">Stok (terendah)</option>
+            <option value="qtyDesc">Stok (tertinggi)</option>
+            <option value="hargaAsc">Harga (termurah)</option>
+            <option value="hargaDesc">Harga (termahal)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button @click="resetFilters" class="px-3 py-2 border rounded text-sm">Reset Filter</button>
+          <button @click="applyFilters" class="px-3 py-2 bg-green-600 text-white rounded text-sm">Terapkan</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Table / List Stok Bahan Ajar -->
+    <section class="bg-white rounded shadow-sm overflow-auto">
+      <table class="min-w-full divide-y">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="px-4 py-2 text-left text-sm font-medium">Kode</th>
+            <th class="px-4 py-2 text-left text-sm font-medium">Judul</th>
+            <th class="px-4 py-2 text-left text-sm font-medium">Kategori</th>
+            <th class="px-4 py-2 text-left text-sm font-medium">UT-Daerah</th>
+            <th class="px-4 py-2 text-left text-sm font-medium">Lokasi Rak</th>
+            <th class="px-4 py-2 text-right text-sm font-medium">Stok</th>
+            <th class="px-4 py-2 text-right text-sm font-medium">Safety</th>
+            <th class="px-4 py-2 text-left text-sm font-medium">Status</th>
+            <th class="px-4 py-2 text-left text-sm font-medium">Catatan</th>
+            <th class="px-4 py-2 text-center text-sm font-medium">Aksi</th>
+          </tr>
+        </thead>
+
+        <tbody class="divide-y">
+          <!-- row: menggunakan computed filteredList (tidak recompute semua filter setiap render, nanti di app.js kita implementasikan) -->
+          <tr v-for="(item, idx) in displayedList" :key="item.kode" class="hover:bg-gray-50">
+            <td class="px-4 py-3 text-sm">{{ item.kode }}</td>
+            <td class="px-4 py-3 text-sm">{{ item.judul }}</td>
+            <td class="px-4 py-3 text-sm">{{ item.kategori }}</td>
+            <td class="px-4 py-3 text-sm">{{ item.upbjj }}</td>
+            <td class="px-4 py-3 text-sm">{{ item.lokasiRak }}</td>
+            <td class="px-4 py-3 text-sm text-right">{{ item.qty }}</td>
+            <td class="px-4 py-3 text-sm text-right">{{ item.safety }}</td>
+
+            <!-- Status: aman / menipis / kosong -->
+            <td class="px-4 py-3 text-sm">
+              <span v-if="item.qty === 0" class="status-out font-medium">● Kosong</span>
+              <span v-else-if="item.qty < item.safety" class="status-low font-medium">● Menipis</span>
+              <span v-else class="status-safe font-medium">● Aman</span>
+            </td>
+
+            <!-- Catatan (mengandung HTML kecil) -->
+            <td class="px-4 py-3 text-sm note-cell" v-html="item.catatanHTML"></td>
+
+            <td class="px-4 py-3 text-center">
+              <button @click="openEditModal(item)" class="px-2 py-1 text-sm border rounded mr-2">Edit</button>
+              <button @click="removeItem(idx)" class="px-2 py-1 text-sm border rounded text-red-600">Hapus</button>
+            </td>
+          </tr>
+
+          <!-- Jika tidak ada data -->
+          <tr v-if="displayedList.length === 0">
+            <td class="px-4 py-6 text-center text-gray-500" colspan="10">Tidak ada data sesuai filter.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Modal: Tambah / Edit (sederhana) -->
+    <div v-if="modal.show" class="fixed inset-0 z-40 flex items-center justify-center bg-black/40">
+      <div class="w-full max-w-2xl bg-white rounded shadow-lg p-6">
+        <h3 class="text-lg font-semibold mb-3">{{ modal.mode === 'add' ? 'Tambah Bahan Ajar' : 'Edit Bahan Ajar' }}</h3>
+        <form @submit.prevent="modal.mode === 'add' ? doAdd() : doUpdate()">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="text-sm">Kode Mata Kuliah</label>
+              <input v-model="modal.form.kode" required class="w-full border rounded px-3 py-2" />
+            </div>
+            <div>
+              <label class="text-sm">Judul</label>
+              <input v-model="modal.form.judul" required class="w-full border rounded px-3 py-2" />
+            </div>
+            <div>
+              <label class="text-sm">Kategori</label>
+              <input v-model="modal.form.kategori" required class="w-full border rounded px-3 py-2" />
+            </div>
+            <div>
+              <label class="text-sm">UT-Daerah (upbjj)</label>
+              <input v-model="modal.form.upbjj" required class="w-full border rounded px-3 py-2" />
+            </div>
+            <div>
+              <label class="text-sm">Lokasi Rak</label>
+              <input v-model="modal.form.lokasiRak" class="w-full border rounded px-3 py-2" />
+            </div>
+            <div>
+              <label class="text-sm">Stok (qty)</label>
+              <input type="number" v-model.number="modal.form.qty" min="0" required class="w-full border rounded px-3 py-2" />
+            </div>
+            <div>
+              <label class="text-sm">Safety Stock</label>
+              <input type="number" v-model.number="modal.form.safety" min="0" required class="w-full border rounded px-3 py-2" />
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="text-sm">Catatan (HTML sederhana diperbolehkan)</label>
+              <textarea v-model="modal.form.catatanHTML" rows="3" class="w-full border rounded px-3 py-2"></textarea>
+            </div>
+          </div>
+
+          <div class="mt-4 flex justify-end gap-2">
+            <button type="button" @click="closeModal" class="px-4 py-2 border rounded">Batal</button>
+            <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded">
+              {{ modal.mode === 'add' ? 'Tambah' : 'Simpan Perubahan' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Footer / catatan -->
+    <footer class="mt-6 text-sm text-gray-500">
+      <p>Catatan: data sebenarnya akan diambil dari file <code>js/data.js</code> (dummy data). Logika filter/sort/CRUD diimplementasikan di <code>js/app.js</code>.</p>
+    </footer>
+  </div>
+
+  <!-- Dummy data file (akan dibuat terpisah) -->
+  <script src="js/dataBahanAjar.js"></script>
+
+  <!-- App logic (akan dibuat terpisah) -->
+  <script src="js/app.js"></script>
+
+  <!--
+    Petunjuk:
+    - Buat file js/data.js yang mengekspor (misal: window.DUMMY) array objek bahan ajar, upbjjList, dll.
+    - Buat file js/app.js yang menginisialisasi Vue.createApp(...) dengan state:
+        - daftar (array bahan ajar), upbjjList, filters, sortBy, modal, greeting, dll.
+      Pastikan implementasi filter tidak merecompute seluruh state setiap render (gunakan teknik seperti: applyFilters()
+      yang menghitung displayedList hanya ketika user menekan "Terapkan" atau saat filter berubah; contoh implementasi ada di app.js).
+    - Selanjutnya minta saya untuk generate js/data.js dan js/app.js jika kamu mau.
+  -->
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dashboard Pemesanan Bahan Ajar - Universitas Terbuka</title>
+
+  <!-- Tailwind (untuk layout cepat) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Vue (untuk greeting dinamis) -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center">
+
+  <div id="app" class="text-center p-6">
+    <!-- Header -->
+    <h1 class="judul-halaman">Aplikasi Pemesanan Bahan Ajar</h1>
+    <p class="subjudul-halaman">Universitas Terbuka — Tugas Praktik 2 Pemrograman Berbasis Web</p>
+
+    <!-- Greeting -->
+    <div class="sapaan">{{ greeting }}</div>
+
+    <!-- Navigasi Menu -->
+    <div class="menu-grid">
+      <!-- Menu Stok -->
+      <a href="stok.html" class="menu-kartu menu-stok">
+        <div class="ikon">📦</div>
+        <h2 class="judul-menu">Stok Bahan Ajar</h2>
+        <p class="deskripsi-menu">
+          Kelola stok bahan ajar, tambah, ubah, dan pantau persediaan di seluruh UT-Daerah.
+        </p>
+      </a>
+
+      <!-- Menu Tracking -->
+      <a href="tracking.html" class="menu-kartu menu-tracking">
+        <div class="ikon">🚚</div>
+        <h2 class="judul-menu">Tracking Pengiriman</h2>
+        <p class="deskripsi-menu">
+          Lihat status dan perjalanan distribusi bahan ajar ke berbagai UT-Daerah.
+        </p>
+      </a>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      © 2025 Universitas Terbuka · Dikembangkan untuk pembelajaran
+    </footer>
+  </div>
+
+  <!-- Script Vue -->
+  <script src="js/home.js"></script>
+</body>
+</html>
